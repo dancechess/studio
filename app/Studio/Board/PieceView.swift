@@ -8,12 +8,21 @@ import AppKit
 enum PieceAssets {
     private static var cache: [Character: NSImage] = [:]
 
+    /// Not Bundle.module. SwiftPM's accessor looks for the resource bundle
+    /// beside the .app rather than in Contents/Resources, falls back to an
+    /// absolute path in this machine's .build directory, and calls fatalError
+    /// when neither exists. 0.3.x therefore ran on the Mac that built it and
+    /// crashed on every other one the moment the board drew a piece.
+    /// Contents/Resources is where make-app.sh puts it; the executable's own
+    /// directory is where `swift run` does; an Xcode build carries the pieces
+    /// in the main bundle itself.
     private static let bundle: Bundle = {
-        #if SWIFT_PACKAGE
-        Bundle.module
-        #else
-        Bundle.main
-        #endif
+        let name = "DanceChessStudio_StudioApp.bundle"
+        let places = [Bundle.main.resourceURL, Bundle.main.executableURL?.deletingLastPathComponent()]
+        for case let dir? in places {
+            if let found = Bundle(url: dir.appendingPathComponent(name)) { return found }
+        }
+        return Bundle.main
     }()
 
     static func image(for symbol: Character) -> NSImage? {

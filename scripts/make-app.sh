@@ -80,6 +80,17 @@ if echo "$deps" | grep -qE "/Users/|target/release|@rpath"; then
     echo "$deps" | grep -E "/Users/|target/release|@rpath"
     exit 1
 fi
+# The same bug a second way, in 0.3.3: SwiftPM's Bundle.module looks for the
+# resource bundle beside the .app, not in Contents/Resources, then at an
+# absolute path in .build, then calls fatalError — so the app ran on the Mac
+# that built it and crashed on every other one as soon as the board drew a
+# piece. PieceView finds the bundle itself now; if anything calls
+# Bundle.module again, the accessor and its fatalError come back into the
+# executable, and this refuses the build.
+if strings -a "$APP/Contents/MacOS/DCStudio" | grep -q "could not load resource bundle"; then
+    echo "refusing to build: the executable uses Bundle.module, which crashes off this machine"
+    exit 1
+fi
 
 # --- signing ---------------------------------------------------------------
 # Inside out: every nested executable first, the app last. Signing the outer
